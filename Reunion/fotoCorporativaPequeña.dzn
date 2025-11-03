@@ -1,0 +1,29 @@
+% Caso de Prueba: Foto Corporativa
+% Escenario: Empresa con jerarquías, equipos y conflictos
+
+PERSONAS = {ceo, cto, cfo, hr, dev1, dev2, dev3, designer1, designer2, qa1, qa2, sales};
+
+% Restricciones next: equipos y parejas que trabajan juntos
+k = 5;
+next = [| dev1, dev2
+        | dev2, dev3
+        | designer1, designer2
+        | qa1, qa2
+        | ceo, cto |];
+
+% Restricciones separate: conflictos laborales
+s = 5;
+separate = [| dev3, qa1
+            | designer1, cfo
+            | cto, cfo
+            | sales, dev1
+            | hr, ceo |];
+
+% Restricciones distance: cercanía organizacional
+w = 5;
+distance_personas = [| ceo, cfo
+                      | cto, dev1
+                      | dev1, designer1
+                      | qa1, dev1
+                      | sales, ceo |];
+distance_max = [2, 3, 4, 5, 3];

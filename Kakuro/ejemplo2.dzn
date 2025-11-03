@@ -1,0 +1,24 @@
+nCells = 12;
+maxLen = 4;
+
+nH = 4; nV = 3;
+
+% Horizontales (4 filas x 3 columnas)
+cellsH =
+[|  1,  2,  3, 0
+ |  4,  5,  6, 0
+ |  7,  8,  9, 0
+ | 10, 11, 12, 0 |];
+sumH = [9, 12, 15, 18];
+lenH = [3, 3, 3, 3];
+
+% Verticales (3 columnas x 4 filas)
+cellsV =
+[|  1,  4,  7, 10
+ |  2,  5,  8, 11
+ |  3,  6,  9, 12 |];
+sumV = [10, 18, 26];
+lenV = [4, 4, 4];
+
+IMPLEMENTACION = 2;
+SEARCH = 1;

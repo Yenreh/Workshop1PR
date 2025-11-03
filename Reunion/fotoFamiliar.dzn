@@ -1,0 +1,25 @@
+%Foto Familiar
+% Escenario: Reunión familiar con diversas preferencias
+
+PERSONAS = {abuelo, abuela, papa, mama, hijo1, hijo2, tio, tia, primo1, primo2};
+
+% Restricciones next: personas que DEBEN estar juntas (adyacentes)
+k = 4;
+next = [| abuelo, abuela
+        | papa, mama
+        | primo1, primo2
+        | hijo1, hijo2 |];
+
+% Restricciones separate: personas que NO deben estar juntas (no adyacentes)
+s = 3;
+separate = [| hijo1, abuelo
+            | hijo2, abuelo
+            | tio, abuela |];
+
+% Restricciones distance: distancia máxima entre personas
+w = 4;
+distance_personas = [| papa, abuelo
+                      | mama, abuela
+                      | tio, papa
+                      | hijo1, primo1 |];
+distance_max = [3, 3, 4, 2];

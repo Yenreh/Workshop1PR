@@ -1,0 +1,174 @@
+\section{Problema 2.4: Acertijo Lógico}
+
+\subsection{Descripción del Problema}
+
+Se presenta un acertijo lógico donde tres amigos (Juan, Oscar y Darío) tienen diferentes apellidos (González, García, López), diferentes gustos musicales (Clásica, Pop, Jazz) y diferentes edades (24, 25, 26 años). A partir de cinco pistas, se debe determinar la asignación correcta de cada atributo a cada persona.
+
+\textbf{Pistas:}
+\begin{enumerate}
+    \item Juan es más viejo que González, a quien le gusta la música clásica
+    \item El fan de la música pop, que no es García, no tiene 24 años
+    \item Oscar, quien no es López, tiene 25 años
+    \item La música favorita de Darío no es el jazz
+    \item Las edades de los 3 amigos están entre 24 y 26 años
+\end{enumerate}
+
+\subsection{Modelamiento como CSP}
+
+\subsubsection{Variables de Decisión}
+
+Se definen cuatro arrays de variables, cada uno indexado por el conjunto PERSONAS = $\{1, 2, 3\}$:
+
+\begin{itemize}
+    \item \textbf{nombres}: \texttt{array[PERSONAS] of var Nombre}
+    \begin{itemize}
+        \item Representa qué nombre (Juan, Oscar, Darío) tiene la persona en la posición $i$
+        \item Dominio: $\{\text{Juan}, \text{Oscar}, \text{Dario}\}$
+    \end{itemize}
+    
+    \item \textbf{apellidos}: \texttt{array[PERSONAS] of var Apellido}
+    \begin{itemize}
+        \item Representa qué apellido (González, García, López) tiene la persona en la posición $i$
+        \item Dominio: $\{\text{Gonzalez}, \text{Garcia}, \text{Lopez}\}$
+    \end{itemize}
+    
+    \item \textbf{gustos}: \texttt{array[PERSONAS] of var Musica}
+    \begin{itemize}
+        \item Representa qué género musical (Clásica, Pop, Jazz) prefiere la persona en la posición $i$
+        \item Dominio: $\{\text{Clasica}, \text{Pop}, \text{Jazz}\}$
+    \end{itemize}
+    
+    \item \textbf{edades}: \texttt{array[PERSONAS] of var Edades}
+    \begin{itemize}
+        \item Representa la edad de la persona en la posición $i$
+        \item Dominio: $\{24, 25, 26\}$
+    \end{itemize}
+\end{itemize}
+
+\textbf{Justificación del modelamiento:}
+Se utiliza un enfoque donde cada posición (índice) representa una ``persona'' que debe tener asignados todos sus atributos. Este modelamiento facilita la expresión de las restricciones que relacionan diferentes atributos de una misma persona.
+
+\subsubsection{Dominios}
+
+Los dominios se definen utilizando enumeraciones y conjuntos:
+
+\begin{lstlisting}[language=C]
+enum Nombre = {Juan, Oscar, Dario}
+enum Apellido = {Gonzalez, Garcia, Lopez}
+enum Musica = {Clasica, Pop, Jazz}
+set of int: Edades = 24..26
+\end{lstlisting}
+
+\begin{itemize}
+    \item Capturan exactamente los valores posibles mencionados en el problema
+    \item Las enumeraciones previenen errores de tipo y mejoran la legibilidad
+\end{itemize}
+
+\subsubsection{Restricciones}
+
+\textbf{Restricciones de Unicidad (Alldifferent):}
+
+\begin{align*}
+\forall i, j \in \text{PERSONAS}, i < j: \text{nombres}[i] &\neq \text{nombres}[j]\\
+\forall i, j \in \text{PERSONAS}, i < j: \text{apellidos}[i] &\neq \text{apellidos}[j]\\
+\forall i, j \in \text{PERSONAS}, i < j: \text{gustos}[i] &\neq \text{gustos}[j]
+\end{align*}
+
+Estas restricciones garantizan que cada atributo se asigne exactamente a una persona. Son fundamentales para el modelo porque definen el principio básico del problema: cada persona es única en cada característica. Esta restricción no aplica para las edades, ya que dadas las pistas, dos personas podrían compartir la misma edad.
+
+\vspace{0.5em}
+\textbf{Pista 1: Juan $>$ González (edad) y González prefiere Clásica}
+
+\begin{align*}
+\forall i, j \in \text{PERSONAS}: \; 
+&(\text{nombres}[i] = \text{Juan} \land \text{apellidos}[j] = \text{Gonzalez}) \\
+&\rightarrow (\text{edades}[i] > \text{edades}[j] \land \text{gustos}[j] = \text{Clasica})
+\end{align*}
+
+\textbf{Explicación:} Se requieren dos cuantificadores porque buscamos dos personas distintas en el modelo: una que sea Juan y otra que sea González. La implicación asegura que solo cuando encontramos estas dos personas, se verifiquen las condiciones de edad y gusto musical.
+
+\vspace{0.5em}
+\textbf{Pista 2: Fan del Pop no es García ni tiene 24 años}
+
+\begin{align*}
+\forall i \in \text{PERSONAS}: \text{gustos}[i] = \text{Pop} \rightarrow (\text{apellidos}[i] \neq \text{Garcia} \land \text{edades}[i] \neq 24)
+\end{align*}
+
+\textbf{Explicación:} Para cada persona, si le gusta el Pop, entonces no puede ser García ni tener 24 años. Se usa un solo cuantificador porque todas las condiciones aplican a la misma persona.
+
+\vspace{0.5em}
+\textbf{Pista 3: Oscar no es López y tiene 25 años}
+
+\begin{align*}
+\forall i \in \text{PERSONAS}: \quad
+\text{nombres}[i] = \text{Oscar} \rightarrow \\
+\qquad (\text{edades}[i] = 25 \land \text{apellidos}[i] \neq \text{Lopez})
+\end{align*}
+
+\vspace{0.5em}
+\textbf{Pista 4: Darío no prefiere Jazz}
+
+\[
+\forall i \in \text{PERSONAS}: \text{nombres}[i] = \text{Dario} \rightarrow \text{gustos}[i] \neq \text{Jazz}
+\]
+
+\subsection{Detalles de Implementación en MiniZinc}
+
+\subsubsection{Aspectos Relevantes}
+
+\begin{enumerate}
+    \item \textbf{Uso de Enumeraciones:} Se utilizan tipos enumerados (\texttt{enum}) en lugar de números enteros para mejorar la legibilidad y prevenir errores. MiniZinc garantiza la seguridad de tipos en tiempo de compilación.
+    
+    \item \textbf{Restricciones con Implicación:} Las pistas se modelan usando implicaciones lógicas (\texttt{->}) en lugar de restricciones absolutas, porque las condiciones solo aplican cuando se cumple el antecedente.
+    
+    \item \textbf{Cuantificadores Universales:} Se emplea \texttt{forall} con uno o dos índices dependiendo de si la pista relaciona atributos de una misma persona o de dos personas distintas.
+\end{enumerate}
+
+\subsubsection{Restricciones Redundantes}
+
+\textbf{En este problema NO se implementaron restricciones redundantes explícitas} porque:
+
+\begin{enumerate}
+    \item El espacio de búsqueda es relativamente pequeño: $3! \times 3! \times 3! \times 3! = 1{,}296$ combinaciones posibles
+    \item Las restricciones de unicidad (\texttt{alldifferent}) ya reducen significativamente el espacio de búsqueda
+    \item Las pistas son suficientemente restrictivas para podar el árbol eficientemente
+\end{enumerate}
+
+\subsubsection{Ruptura de Simetrías}
+
+\textbf{En este problema NO se implementaron restricciones de ruptura de simetrías} porque:
+
+\begin{enumerate}
+    \item Las personas tienen nombres específicos (Juan, Oscar, Darío) que las distinguen desde el inicio
+    \item No existen personas idénticas o intercambiables en el problema
+    \item Cada pista hace referencia explícita a personas específicas por nombre
+    \item El modelo no genera soluciones simétricas que sean esencialmente equivalentes
+\end{enumerate}
+
+
+
+\subsection{Estrategias de Búsqueda}
+
+\subsubsection{Estrategia por Defecto}
+
+\begin{lstlisting}[language=C]
+solve satisfy;
+\end{lstlisting}
+
+Esta estrategia deja que MiniZinc elija heurísticas automáticas. Es apropiada para este problema debido al espacio de búsqueda reducido.
+
+
+
+\subsection{Pruebas Realizadas}
+
+\subsubsection{Descripción de Pruebas}
+
+\textbf{Prueba 1: Caso del Enunciado}
+\begin{itemize}
+    \item Archivo: \texttt{acertijo.mzn}
+    \item Descripción: Problema original con las 5 pistas especificadas
+    \item Objetivo: Verificar que el modelo encuentra la solución correcta
+    \item \'Arbol de b\'usqueda: Ver Anexo A (Figura~\ref{fig:arbol_acertijo})
+\end{itemize}
+
+

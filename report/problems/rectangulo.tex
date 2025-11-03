@@ -1,0 +1,208 @@
+\section{Problema 2.6: Construcción de un Rectángulo}
+
+\subsection{Descripción del Problema}
+
+Dado un conjunto de $n$ cuadrados con tamaños específicos, se debe construir un rectángulo de ancho $W$ y alto $H$ colocando todos los cuadrados sin solapamiento. Los cuadrados deben estar alineados con los ejes (lados paralelos a X e Y), y todos deben ser utilizados.
+
+\textbf{Ejemplo:} Construir un rectángulo de $5 \times 4$ usando cuadrados de tamaños $\{3, 2, 2, 1, 1, 1\}$.
+
+\subsection{Modelamiento como CSP}
+
+\subsubsection{Parámetros del Modelo}
+
+\begin{itemize}
+    \item \textbf{n}: Número de cuadrados (entero positivo)
+    \item \textbf{tamanos}: \texttt{array[1..n] of int}
+    \begin{itemize}
+        \item Array con el tamaño del lado de cada cuadrado
+        \item Valores positivos menores o iguales a $\min(\text{ancho}, \text{alto})$
+    \end{itemize}
+    \item \textbf{ancho}: Ancho del rectángulo objetivo ($W$)
+    \item \textbf{alto}: Alto del rectángulo objetivo ($H$)
+\end{itemize}
+
+\textbf{Justificación:} Estos parámetros son datos de entrada fijos que definen completamente la instancia del problema.
+
+\subsubsection{Variables de Decisión}
+
+\begin{itemize}
+    \item \textbf{x}: \texttt{array[1..n] of var 0..ancho}
+    \begin{itemize}
+        \item Coordenada X (horizontal) de la esquina inferior izquierda del cuadrado $i$
+        \item Dominio: $[0, \text{ancho}]$ (se refinará con restricciones)
+    \end{itemize}
+    
+    \item \textbf{y}: \texttt{array[1..n] of var 0..alto}
+    \begin{itemize}
+        \item Coordenada Y (vertical) de la esquina inferior izquierda del cuadrado $i$
+        \item Dominio: $[0, \text{alto}]$ (se refinará con restricciones)
+    \end{itemize}
+\end{itemize}
+
+\textbf{Justificación:} Se utiliza la esquina inferior izquierda como punto de referencia porque:
+\begin{itemize}
+    \item Es una convención estándar en geometría computacional
+    \item Simplifica las restricciones de contención y no-solapamiento
+    \item Facilita la visualización y verificación de soluciones
+\end{itemize}
+
+\subsubsection{Restricciones}
+
+\textbf{Contención en el Rectángulo:}
+
+Cada cuadrado debe estar completamente dentro del rectángulo:
+\[
+\forall i \in \{1..n\}: x[i] + \text{tamanos}[i] \leq \text{ancho} \land y[i] + \text{tamanos}[i] \leq \text{alto}
+\]
+
+\textbf{Explicación:}
+\begin{itemize}
+    \item $x[i] + \text{tamanos}[i] \leq \text{ancho}$: El lado derecho del cuadrado no excede el ancho
+    \item $y[i] + \text{tamanos}[i] \leq \text{alto}$: El lado superior del cuadrado no excede el alto
+\end{itemize}
+
+\textbf{No Solapamiento entre Cuadrados (Primera versión):}
+
+Para cada par de cuadrados $i, j$ con $i < j$, al menos una de estas condiciones debe cumplirse:
+
+\begin{itemize}
+    \item $x[i] + \text{tamanos}[i] \leq x[j]$ (i está a la izquierda de j)
+    \item $x[j] + \text{tamanos}[j] \leq x[i]$ (j está a la izquierda de i)
+    \item $y[i] + \text{tamanos}[i] \leq y[j]$ (i está debajo de j)
+    \item $y[j] + \text{tamanos}[j] \leq y[i]$ (j está debajo de i)
+\end{itemize}
+
+\textbf{Explicación:} Dos cuadrados no se solapan si están completamente separados en al menos una dimensión. Basta con que uno esté a la izquierda, derecha, arriba o abajo del otro.
+
+\subsection{Detalles de Implementación en MiniZinc}
+
+\subsubsection{Aspectos Relevantes}
+
+\begin{enumerate}
+    \item \textbf{Restricción Global vs Disyunción Explícita:} 
+    
+    Se implementó inicialmente el no-solapamiento mediante disyunciones explícitas:
+    
+\begin{lstlisting}[language=C]
+% Implementacion explicita (comentada en el codigo final)
+constraint
+    forall(i,j in 1..n where i < j)(
+        x[i] + tamanos[i] <= x[j] \/
+        x[j] + tamanos[j] <= x[i] \/
+        y[i] + tamanos[i] <= y[j] \/
+        y[j] + tamanos[j] <= y[i]
+    );
+\end{lstlisting}
+
+    Sin embargo, se encontró que MiniZinc provee una restricción global optimizada:
+    
+\begin{lstlisting}[language=C]
+include "globals.mzn";
+constraint diffn(x, y, tamanos, tamanos);
+\end{lstlisting}
+
+    La restricción global \texttt{diffn} es más eficiente que la disyunción explícita porque:
+        \begin{itemize}
+            \item Usa propagación especializada para evitar solapamientos en 2D
+            \item Reduce el número de restricciones y mejora el rendimiento
+        \end{itemize}
+        
+        \textbf{Ambas versiones están en el código, pero la explícita está comentada.}
+        
+        \item \textbf{Orden de Variables en Búsqueda:} Se usa \texttt{x ++ y} para priorizar coordenadas X antes que Y, siguiendo un patrón de llenado de izquierda a derecha y de abajo hacia arriba.
+        
+\end{enumerate}
+
+\subsubsection{Restricciones Redundantes}
+
+\textbf{Restricción de Conservación de Área:}
+
+\begin{lstlisting}[language=C]
+constraint sum(i in 1..n)(tamanos[i] * tamanos[i]) = ancho * alto;
+\end{lstlisting}
+
+\textbf{¿Por qué es redundante?}
+\begin{itemize}
+    \item Esta restricción NO agrega soluciones nuevas ni elimina soluciones válidas
+    \item Si existe una solución válida (todos los cuadrados caben sin solaparse), la suma de áreas SIEMPRE será igual al área del rectángulo
+    \item Es una consecuencia lógica de las restricciones de contención y no-solapamiento
+\end{itemize}
+
+\vspace{0.5em}
+\textbf{Ventajas de incluirla:}
+\begin{enumerate}
+    \item \textbf{Detección temprana de inconsistencia:} Si la suma de áreas $\neq$ área del rectángulo, el solver puede rechazar la instancia inmediatamente
+    \item \textbf{Propagación de dominios:} Al fijar valores de algunas variables, restringe indirectamente las opciones para las variables restantes
+    \item \textbf{Reducción de ramificación:} Elimina ramas del árbol que no podrían completarse debido a la restricción de área
+\end{enumerate}
+
+\subsubsection{Ruptura de Simetrías}
+
+\textbf{Simetrías Existentes:}
+
+\vspace{0.5em}
+\textbf{Tipo 1: Cuadrados del mismo tamaño} --- Si existen cuadrados idénticos (mismo tamaño), sus posiciones pueden intercambiarse generando soluciones equivalentes.
+
+\textbf{Restricción de Ordenamiento:}
+
+Para evitar soluciones simétricas, ordenamos los cuadrados del mismo tamaño:
+
+\begin{lstlisting}[language=C]
+constraint forall(i, j in 1..n where i < j /\ tamanos[i] = tamanos[j])(
+    x[i] < x[j] \/ (x[i] = x[j] /\ y[i] <= y[j])
+);
+\end{lstlisting}
+
+\textbf{Explicación:}
+\begin{itemize}
+    \item Solo aplica a cuadrados del mismo tamaño
+    \item Impone un orden: primero por coordenada X, luego por coordenada Y
+    \item Elimina permutaciones de cuadrados idénticos, conservando solo una representación
+\end{itemize}
+
+\textbf{Cómo recuperar soluciones perdidas:} Para cada solución encontrada con $k$ cuadrados idénticos, existen $k!$ soluciones equivalentes mediante permutaciones.
+
+\subsection{Estrategias de Búsqueda}
+
+\subsubsection{Estrategia por Defecto}
+
+\begin{lstlisting}[language=C]
+solve satisfy;
+\end{lstlisting}
+
+\subsubsection{Estrategia First-Fail con Dominio Mínimo}
+
+\begin{lstlisting}[language=C]
+solve :: int_search(x ++ y, first_fail, indomain_min, complete) 
+      satisfy;
+\end{lstlisting}
+
+\textbf{Justificación:}
+\begin{itemize}
+    \item \texttt{first\_fail}: Ataca primero las variables más restringidas
+    \item \texttt{indomain\_min}: Llena desde la esquina (0,0)
+    \item Orden \texttt{x ++ y}: Prioriza decisiones horizontales
+\end{itemize}
+
+\subsection{Pruebas Realizadas}
+
+\subsubsection{Casos de Prueba}
+
+\textbf{Prueba 1: Caso del Enunciado ($5 \times 4$)}
+
+Archivo: \texttt{rectangulo\_1.dzn}
+\begin{lstlisting}[language=C]
+n = 6;
+tamanos = [3,2,2,1,1,1];
+ancho = 5;
+alto = 4;
+\end{lstlisting}
+
+\textbf{Verificación de restricción redundante:}
+\begin{itemize}
+    \item Suma de áreas: $3^2 + 2^2 + 2^2 + 1^2 + 1^2 + 1^2 = 9 + 4 + 4 + 1 + 1 + 1 = 20$
+    \item Área del rectángulo: $5 \times 4 = 20$ \checkmark
+    \item \'Arbol de b\'usqueda: Ver Anexo B (Figura~\ref{fig:arbol_rectangulo})
+\end{itemize}
+
+

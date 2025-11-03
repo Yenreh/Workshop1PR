@@ -1,0 +1,421 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage{graphicx}
+\usepackage[spanish]{babel}
+\usepackage{placeins}
+\usepackage{hyperref}
+\graphicspath{ {./images/} }
+
+
+\begin{document}
+ \begin{titlepage}
+\centering
+{\includegraphics[width=0.2\textwidth]{logo}\par}
+\vspace{1cm}
+{\scshape\Large FACULTAD DE INGENIER\'IA DE SISTEMAS Y COMPUTACIÓN\par}
+\vspace{3cm}
+{\scshape\Large MODELO PARA MINIMIZAR EL EXTREMISMO PRESENTE EN UNA POBLACIÓN \par}
+\vfill
+{\Large Autores: \par}
+{\Large Miguel Angel Muñoz Piñeros - 2274590 \par}
+{\Large Herney Eduardo Quintero Trochez - 1528556 \par}
+{\Large Johhan Zammir Soto Andrade - 2222825\par}
+{\Large Anderson F. Pantoja Cadena -- 1841610 \par}
+\vfill
+{\Large Julio 2025 \par}
+\end{titlepage} 
+
+\section{Introducción}
+
+Este informe presenta el desarrollo e implementación de un modelo computacional para abordar el problema de minimizar el extremismo en una población, entendido como la concentración de opiniones en los extremos de un espectro ideológico. A través de una formulación basada en optimización entera mixta, se propone una estrategia que redistribuye opiniones existentes y activa nuevas posturas bajo restricciones de costo y presupuesto. El modelo fue implementado utilizando Minizinc y el solver Coin-BC, y evaluado mediante una batería de pruebas diseñadas para analizar su comportamiento en diversos escenarios. Se incluyen el diseño del modelo, su análisis, las pruebas realizadas y un conjunto de conclusiones que reflexionan sobre su eficacia, escalabilidad y aplicabilidad.
+
+\section{Problemática}
+
+El extremismo es una problemática persistente en nuestras sociedades, una fuerza latente que, en los últimos tiempos, ha ganado cada vez más protagonismo. A gran escala, suele manifestarse cuando la población se divide en dos grandes bloques ideológicos cuyas posturas resultan irreconciliables, generando una polarización que fragmenta el tejido social. Este fenómeno puede ser particularmente nocivo, ya que dificulta el diálogo democrático, fomenta la desinformación, erosiona la confianza en las instituciones y, en casos extremos, puede escalar hacia conflictos abiertos o violencia estructural. Por ello, el estudio del extremismo no solo es relevante, sino también urgente, especialmente en un contexto global donde las redes sociales y los ecosistemas digitales amplifican las opiniones radicales y aceleran su propagación.
+
+Frente a este panorama, surge el interés por encontrar formas no solo de medir el extremismo, sino de comprender cómo puede reducirse. Si bien analizar cómo se segmenta una sociedad es un paso crucial, el desafío verdaderamente importante radica en explorar mecanismos para minimizar esa segmentación y, en consecuencia, el extremismo mismo. A primera vista, esto se presenta como un problema altamente costoso y complejo, tanto en términos computacionales como sociales. Sin embargo, resulta prometedor abordar esta dificultad desde una perspectiva algorítmica que, a través de una adecuada abstracción, permita construir modelos iniciales sobre los cuales puedan desarrollarse soluciones más elaboradas y específicas.
+
+Con este propósito, se ha propuesto una simplificación del problema original que servirá como base para la construcción del modelo formal que se presenta a continuación.
+
+\subsection{Formalización}
+
+\section{Planteamiento del Problema}
+
+\subsection{Parámetros del Problema}
+
+\begin{itemize}
+    \item $n \in \mathbb{N}$: Número total de personas en la población
+    \item $m \in \mathbb{N}$: Número de opiniones posibles
+    \item $p_i \in \{0, 1, \ldots, n\}$: Número de personas que inicialmente tienen la opinión $i \in \{1, \ldots, m\}$
+    \item $ext_i \in [0, 1]$: Valor de extremismo asociado a la opinión $i \in \{1, \ldots, m\}$
+    \item $c_{i,j} \in \mathbb{R}^{+}$: Costo base de mover una persona de la opinión $i$ a la opinión $j$, donde $i,j \in \{1, \ldots, m\}$ y $c_{i,i} = 0$
+    \item $ce_i \in \mathbb{R}^{+}$: Costo extra de mover una persona a la opinión $i$ cuando dicha opinión inicialmente no tiene personas ($p_i = 0$)
+    \item $ct \in \mathbb{R}^{+}$: Costo total máximo permitido para todos los esfuerzos
+    \item $maxM \in \mathbb{N}^{+}$: Número máximo de movimientos permitidos
+\end{itemize}
+
+\subsection{Función de Costo}
+
+El costo de mover $x$ personas de la opinión $i$ a la opinión $j$ está dado por:
+
+\begin{equation}
+\text{Costo}(x, i, j) = \begin{cases}
+c_{i,j} \cdot \left(1 + \frac{p_i}{n}\right) \cdot x & \text{si } p_j > 0 \\
+c_{i,j} \cdot \left(1 + \frac{p_i}{n}\right) \cdot x + ce_j \cdot x & \text{si } p_j = 0
+\end{cases}
+\end{equation}
+
+\subsection{Restricciones}
+
+\begin{enumerate}
+    \item \textbf{Conservación de población:} Cada persona mantiene exactamente una opinión en todo momento
+    \item \textbf{Disponibilidad de personas:} El número de personas que se mueven desde una opinión no puede exceder el número inicial de personas con esa opinión
+    \item \textbf{Límite de costo:} El costo total de todos los movimientos no puede superar $ct$
+    \item \textbf{Límite de movimientos:} El número total de movimientos no puede exceder $maxM$, donde mover una persona de la opinión $i$ a la opinión $j$ cuenta como $|j-i|$ movimientos
+\end{enumerate}
+
+\subsection{Formulación Formal}
+
+\textbf{Problema:} Minimizar el Extremismo en una Población (MinExt)
+\par
+\bigskip
+\setlength{\parindent}{0pt}
+\textbf{Entrada:} 
+\begin{itemize}
+    \item Parámetros de población: $n, m \in \mathbb{N}$
+    \item Distribución inicial: $p_i \in \{0, 1, \ldots, n\}$ para $i \in \{1, \ldots, m\}$
+    \item Valores de extremismo: $ext_i \in [0, 1]$ para $i \in \{1, \ldots, m\}$
+    \item Costos: $c_{i,j}, ce_i \in \mathbb{R}^{+}$ para $i,j \in \{1, \ldots, m\}$
+    \item Límites: $ct \in \mathbb{R}^{+}, maxM \in \mathbb{N}^{+}$
+\end{itemize}
+\bigskip
+\textbf{Salida:} 
+Variables de decisión $x_{i,j} \in \mathbb{N}$ para $i,j \in \{1, \ldots, m\}$, que representan el número de personas que se moverán de la opinión $i$ a la opinión $j$.
+
+\subsection{Función de Extremismo}
+
+El extremismo total de una población está dado por:
+
+\begin{equation}
+Ext(p, ext) = \sum_{i=1}^{m} p_i \cdot ext_i
+\end{equation}
+
+donde $p$ es el vector de distribución de personas por opinión y $ext$ es el vector con los valores de extremismo de cada opinión.
+\newline
+\newline
+\textbf{Objetivo:} Minimizar el extremismo total de la población resultante $Ext(p', ext)$, donde $p'$ representa la distribución final de personas por opinión tras aplicar los movimientos, sujeto a las restricciones de costo, movimientos y conservación de la población.
+
+\section{Diseño de la aplicación}
+
+Con el objetivo de facilitar la interacción con el modelo planteado, se desarrolló una aplicación web que permite al usuario cargar sus propias instancias del problema para obtener una solución óptima. Esta aplicación fue construida utilizando Python y el microframework Flask, lo que permitió una estructura modular y ligera para manejar las solicitudes del usuario de forma eficiente.
+
+La interfaz de la aplicación se divide en dos secciones principales: un panel de carga de datos y un panel de resultados. En el primero, el usuario puede subir un archivo de texto plano (.txt) que contiene, línea por línea, los parámetros necesarios descritos en la formalización del problema. Estos datos son procesados automáticamente por la aplicación y convertidos al formato .dzn, que es el formato estándar utilizado por MiniZinc para representar entradas de modelos.
+
+El archivo .dzn generado no se almacena de manera persistente en el sistema, sino que se mantiene temporalmente en la sesión del navegador, lo que evita operaciones innecesarias de escritura en disco y garantiza mayor privacidad para el usuario. Sin embargo, si el usuario lo desea, puede descargar el archivo para almacenarlo localmente.
+
+Una vez transformados y cargados los datos, se ejecuta el modelo utilizando una librería que permite la integración directa con MiniZinc desde Python. Esta integración actúa como puente entre la lógica del servidor y el motor de resolución del modelo. Al finalizar la ejecución, la aplicación presenta los resultados obtenidos, los cuales pueden ser explorados por el usuario a través de la interfaz.
+
+\section{Modelo Matemático}
+
+A continuación se explorará el modelo matemático construido para el problema planteado
+
+\subsection{Clasificación del Problema}
+
+El problema MinExt se clasifica como un \textbf{Problema de Programación Lineal Entera Mixta (MILP)}, ya que:
+\begin{itemize}
+    \item Contiene variables de decisión enteras ($x_{i,j} \in \mathbb{Z}^+$)
+    \item Presenta una función objetivo lineal
+    \item Todas las restricciones son lineales
+    \item Involucra parámetros reales (costos y valores de extremismo)
+\end{itemize}
+
+\subsection{Parámetros}
+
+\textbf{Parámetros de población:}
+\begin{align}
+n &\in \mathbb{N}^+ && \text{Número total de personas} \\
+m &\in \mathbb{N}^+ && \text{Número de opiniones posibles} \\
+p_i &\in \{0, 1, \ldots, n\} && \text{Número inicial de personas con opinión } i, \; \forall i \in \{1, \ldots, m\}
+\end{align}
+
+\textbf{Parámetros de extremismo:}
+\begin{align}
+ext_i &\in [0, 1] && \text{Valor de extremismo de la opinión } i, \; \forall i \in \{1, \ldots, m\}
+\end{align}
+\par
+\bigskip
+\textbf{Parámetros de costo:}
+\begin{align}
+c_{i,j} &\in \mathbb{R}^+ 
+&& \begin{aligned}
+&\text{Costo base de mover una persona de opinión } i \text{ a } j, \\
+&\forall i,j \in \{1, \ldots, m\}
+\end{aligned} \\
+ce_i &\in \mathbb{R}^+ 
+&& \begin{aligned}
+&\text{Costo extra por mover a opinión } i \text{ inicialmente vacía}, \\
+&\forall i \in \{1, \ldots, m\}
+\end{aligned}
+\end{align}
+\par
+\bigskip
+\textbf{Parámetros de límites:}
+\begin{align}
+ct &\in \mathbb{R}^+ && \text{Costo total máximo permitido} \\
+maxM &\in \mathbb{N}^+ && \text{Número máximo de movimientos permitidos}
+\end{align}
+
+\subsection{Variables de Decisión}
+
+\textbf{Variables principales:}
+\begin{align}
+x_{i,j} &\in \{0, 1, 2, \ldots, n\} 
+&& \begin{aligned}
+&\text{Número de personas que se mueven de opinión } i \text{ a } j, \\
+&\forall i,j \in \{1, \ldots, m\}
+\end{aligned}
+\end{align}
+\newline
+\textbf{Variables auxiliares:}
+\begin{align}
+p'_j &\in \{0, 1, 2, \ldots, n\} 
+&& \begin{aligned}
+&\text{Número final de personas con opinión } j, \\
+&\forall j \in \{1, \ldots, m\}
+\end{aligned}
+\end{align}
+
+\subsection{Función Objetivo}
+
+Minimizar el extremismo total de la población final:
+\begin{equation}
+\min Z = \sum_{j=1}^{m} p'_j \cdot ext_j
+\end{equation}
+
+Esta función es lineal ya que los coeficientes $ext_j$ son constantes y las variables $p'_j$ aparecen con grado 1.
+
+\subsection{Restricciones}
+
+\textbf{Restricción 1 - Conservación de población por opinión inicial:}
+\begin{equation}
+\sum_{j=1}^{m} x_{i,j} = p_i, \quad \forall i \in \{1, \ldots, m\}
+\end{equation}
+Esta restricción garantiza que el número total de personas que salen de cada opinión $i$ (incluyendo las que se quedan) sea igual al número inicial de personas con esa opinión.
+\par
+\bigskip
+\textbf{Restricción 2 - Cálculo de población final:}
+\begin{equation}
+p'_j = \sum_{i=1}^{m} x_{i,j}, \quad \forall j \in \{1, \ldots, m\}
+\end{equation}
+Define la población final de cada opinión como la suma de todas las personas que llegan a ella.
+\par
+\bigskip
+\textbf{Restricción 3 - Límite de costo total:}
+\begin{equation}
+\sum_{\substack{i,j=1 \\ i \neq j}}^{m} \left[ c_{i,j} \cdot \left(1 + \frac{p_i}{n}\right) \cdot x_{i,j} + \delta_{p_j=0} \cdot ce_j \cdot x_{i,j} \right] \leq ct
+\end{equation}
+donde $\delta_{p_j=0}$ es una constante indicadora que vale 1 si $p_j = 0$ y 0 en caso contrario. %función
+\par
+\bigskip
+\textbf{Restricción 4 - Límite de movimientos totales:}
+\begin{equation}
+\sum_{i,j=1}^{m} |j-i| \cdot x_{i,j} \leq maxM
+\end{equation}
+\par
+\bigskip
+\textbf{Restricción 5 - No negatividad y naturalidad:}
+\begin{align}
+x_{i,j} &\geq 0, \quad \forall i,j \in \{1, \ldots, m\} \\
+x_{i,j} &\in \mathbb{Z}, \quad \forall i,j \in \{1, \ldots, m\} \\
+p'_j &\geq 0, \quad \forall j \in \{1, \ldots, m\}
+\end{align}
+
+\subsection{Justificación del Modelo}
+
+\textbf{Linearidad de la función objetivo:} La función $\sum_{j=1}^{m} p'_j \cdot ext_j$ es lineal porque cada $p'_j$ aparece multiplicada por una constante $ext_j$ y la suma de funciones lineales es lineal.
+\par
+\bigskip
+\textbf{Linearidad de las restricciones:} 
+\begin{itemize}
+    \item Las restricciones 1 y 2 son claramente lineales (sumas de variables)
+    \item La restricción 3 es lineal en las variables $x_{i,j}$ ya que los coeficientes de costo son constantes
+    \item La restricción 4 es lineal porque $|j-i|$ es una constante para cada par $(i,j)$
+\end{itemize}
+\par
+\bigskip
+\textbf{Variables enteras:} Las variables $x_{i,j}$ deben ser enteras porque representan número de personas, que son unidades discretas indivisibles.
+\par
+\bigskip
+\textbf{Complejidad:} Este es un problema NP-difícil debido a la naturaleza entera de las variables y las múltiples restricciones de recursos (costo y movimientos), lo que justifica el uso de técnicas de programación entera mixta para su resolución.
+
+\section{Análisis del árbol de búsqueda y mecanismo Branch and Bound}
+
+Para la resolución del modelo planteado se utilizó el solver COIN-BC (Coin-or Branch and Cut), una herramienta especializada en resolver problemas de Programación Lineal Entera Mixta (MILP), que es precisamente la categoría en la que se enmarca nuestro modelo. COIN-BC fue elegido debido a su eficiencia en la resolución de modelos con variables enteras y restricciones lineales, y por su integración estable con MiniZinc mediante un binding directo. A diferencia de otros solvers como Gecode, que están diseñados para problemas de satisfacción de restricciones (Constraint Satisfaction Problems, CSPs) y no están optimizados para problemas de programación lineal entera, COIN-BC ofrece mejores garantías de rendimiento y precisión para este tipo de optimización combinatoria.
+
+
+El motor de COIN-BC implementa el algoritmo Branch and Bound, un enfoque clásico para resolver problemas enteros. Este método consiste en construir de forma incremental un árbol de decisión en el que cada nodo representa una subinstancia del problema original. El proceso comienza resolviendo una versión relajada del modelo, donde se eliminan las restricciones de integralidad. Esta relajación lineal (LP) es más sencilla de resolver y permite obtener rápidamente una cota inferior (lower bound) del valor óptimo, en nuestro caso, el nivel mínimo de extremismo alcanzable si se permitieran fracciones de personas, lo cual evidentemente no es viable en la realidad.
+
+Si la solución de esta relajación resulta ser entera, se acepta como solución óptima y se detiene la búsqueda. No obstante, esto raramente ocurre. En la mayoría de los casos, algunas variables tienen valores fraccionarios, por lo que el algoritmo bifurca el problema en dos subproblemas: en uno de ellos se fuerza a una de las variables fraccionarias a ser menor o igual a su parte entera más baja, y en el otro se obliga a ser mayor o igual a la parte entera más alta. Así, el espacio de soluciones se divide en ramas mutuamente exclusivas, pero completas, lo que garantiza que no se omiten soluciones viables.
+
+Cada una de estas ramas se analiza de forma recursiva. Si en alguna se encuentra una solución entera, esta se guarda como la solución incumbente, es decir, la mejor solución factible encontrada hasta el momento. A partir de allí, se utiliza su valor como cota superior (upper bound) y se descartan (o podan) aquellas ramas que no pueden mejorarla, ya sea porque su cota inferior es mayor o porque resultan infactibles. Este proceso de bounding y pruning reduce drásticamente el número de nodos explorados, haciendo que el solver pueda encontrar una solución óptima sin necesidad de recorrer exhaustivamente todo el espacio de búsqueda.
+
+En nuestro caso, el solver COIN-BC resolvió la instancia del problema aplicando este esquema, generando un árbol de búsqueda cuyos nodos corresponden a combinaciones parciales de movimientos posibles entre opiniones. Aunque MiniZinc no permite visualizar gráficamente dicho árbol, podemos construir un aproximado mediante el solver Gecode Gist en lo que respecta a las búsqueda de todas las soluciones, como expresa la figura mas adelante. Esta es una parte del árbol, los círculos azules representan nodos, los triángulos rojos arboles podados, los cuadrados pequeños corresponden a podas en las que el solver definió como no factibles y finalmente los rombos verdes, como soluciones que satisfacen las restricciones.
+
+\begin{figure}[h]
+    \centering
+    \includegraphics[width=1\linewidth]{images/arbol.png}
+    \caption{Búsqueda con GeoCode GIST: Prueba 30 (Batería de pruebas)}
+    \label{fig:enter-label}
+\end{figure}
+
+En lo que respecta a COIN-BC,  es posible observar, mediante el panel de salida del IDE o la consola, el número de nodos explorados, el tiempo empleado y el número de iteraciones realizadas, lo cual brinda una estimación del esfuerzo computacional requerido y del comportamiento interno del algoritmo.
+
+\section{Pruebas y análisis}
+
+Para estudiar el comportamiento del modelo se realizó una serie de pruebas, en particular 30 pruebas de una batería base, adicionalmente, se crearon 5 pruebas con casos particulares con el fin de estudiar el comportamiento del modelo, los resultados de las pruebas realizadas pueden encontrarse en la siguiente tabla: 
+
+
+% Requires: \usepackage{array}
+\begin{table}[h!]
+  \centering
+  \def\tablename{Tabla}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+  \hline
+  Prueba & n & m & Ext.Inicial & Ext.Final & Presupuesto & Costo Usado & Movimientos & Tiempo (s) \\
+  \hline
+  1 & 10 & 5 & 6.1450 & 3.8460 & 75.01 & 22.7440 & 9/9 & 0.0848 \\
+  2 & 10 & 5 & 7.4090 & 4.5820 & 24.14 & 8.3512 & 4/4 & 0.0900 \\
+  3 & 10 & 5 & 2.9050 & 0.2610 & 81.78 & 81.2877 & 18/22 & 0.0911 \\
+  4 & 10 & 5 & 3.8440 & 1.0600 & 96.95 & 19.6488 & 11/25 & 0.0875 \\
+  5 & 10 & 5 & 5.3690 & 4.4480 & 128.25 & 4.1217 & 1/1 & 0.0873 \\
+  6 & 15 & 5 & 12.1230 & 9.5830 & 60.84 & 29.0489 & 10/10 & 0.0907 \\
+  7 & 15 & 5 & 5.2750 & 0.8290 & 141.96 & 81.7465 & 25/25 & 0.0874 \\
+  8 & 20 & 5 & 8.3670 & 3.5410 & 112.21 & 34.0294 & 27/27 & 0.0896 \\
+  9 & 20 & 5 & 8.6450 & 3.6540 & 87.46 & 33.2985 & 9/9 & 0.0871 \\
+  10 & 20 & 5 & 13.3030 & 10.3530 & 17.35 & 16.7910 & 18/32 & 0.0880 \\
+  11 & 40 & 10 & 15.2200 & 2.1200 & 152.21 & 118.7936 & 58/58 & 0.0926 \\
+  12 & 40 & 10 & 21.1000 & 13.3390 & 210.9 & 48.7674 & 16/16 & 0.0919 \\
+  13 & 40 & 10 & 22.6230 & 15.9770 & 7.79 & 7.5062 & 14/14 & 0.0946 \\
+  14 & 40 & 15 & 13.7900 & 2.6860 & 180.06 & 84.5866 & 35/35 & 0.1013 \\
+  15 & 40 & 15 & 16.6120 & 2.7290 & 92.67 & 92.4890 & 74/75 & 0.2208 \\
+  16 & 60 & 15 & 40.0150 & 10.0990 & 218.28 & 158.6243 & 86/86 & 0.1021 \\
+  17 & 60 & 15 & 33.9250 & 10.4960 & 341.71 & 145.7305 & 112/112 & 0.0968 \\
+  18 & 60 & 15 & 32.0410 & 6.6180 & 307.48 & 93.5444 & 111/111 & 0.1020 \\
+  19 & 75 & 15 & 33.0530 & 19.7490 & 351.34 & 96.6987 & 56/56 & 0.1002 \\
+  20 & 75 & 15 & 51.3750 & 21.6500 & 427.21 & 167.8739 & 106/106 & 0.0965 \\
+  21 & 100 & 10 & 49.5120 & 15.7030 & 465.21 & 209.5748 & 67/67 & 0.0943 \\
+  22 & 100 & 10 & 51.2160 & 13.8680 & 88.92 & 84.4961 & 116/117 & 0.0981 \\
+  23 & 100 & 20 & 49.1160 & 27.9990 & 505.07 & 48.6760 & 38/38 & 0.1022 \\
+  24 & 100 & 20 & 35.2010 & 3.7870 & 111.23 & 111.0955 & 184/184 & 0.1186 \\
+  25 & 100 & 20 & 44.6340 & 37.8590 & 309.98 & 20.9974 & 8/8 & 0.1045 \\
+  26 & 150 & 20 & 73.7920 & 14.2800 & 872.85 & 288.7481 & 283/283 & 0.1113 \\
+  27 & 150 & 20 & 74.5520 & 11.4040 & 653.84 & 547.5399 & 261/261 & 0.1039 \\
+  28 & 200 & 25 & 94.0740 & 93.2700 & 750.26 & 3.0195 & 1/1 & 0.1134 \\
+  29 & 200 & 25 & 109.7170 & 27.6260 & 1018.16 & 396.5054 & 275/275 & 0.1181 \\
+  30 & 200 & 25 & 117.4560 & 48.0860 & 243.66 & 243.5416 & 339/339 & 0.1675 \\
+  \hline
+  \end{tabular}
+  }
+  \caption{Resultados batería de pruebas}
+  \label{tab:resultados_estudio_2}
+\end{table}
+\FloatBarrier
+% \section{Análisis de resultados}
+
+Los resultados obtenidos permiten analizar el comportamiento del modelo bajo diversas configuraciones de entrada, evaluando su efectividad para reducir el extremismo, la eficiencia en el uso del presupuesto disponible y su escalabilidad frente al tamaño del problema. Uno de los principales indicadores observados es la reducción del extremismo total, la cual se calculó como la diferencia relativa entre el extremismo inicial y final. En promedio, se obtuvo una reducción del 59.1\%, lo que demuestra que el modelo es capaz de redistribuir la población de manera eficiente incluso bajo restricciones presupuestales. Algunas pruebas destacadas, como la 24, 14 y 15, alcanzaron reducciones superiores al 85\%, mientras que otras, como la prueba 28, apenas lograron una mejora del 0.8\%, lo cual se atribuye a restricciones específicas de la instancia, en este caso se debe a la cantidad de limitada de movimientos, pero influyen factores como la distribución inicial debido a que en casos como la prueba 5, es mucho mas el impacto a pesar de la poca tasa de movimientos.
+
+A pesar del crecimiento en el número de personas y opiniones, el modelo muestra un rendimiento relativamente estable en términos de efectividad. Esto se debe en parte a que el presupuesto disponible también se incrementa proporcionalmente al tamaño de entrada. Sin embargo, se observa que el número de movimientos realizados tiende a crecer drásticamente en instancias más grandes, especialmente en las pruebas 24, 26, 27, 29 y 30, lo que sugiere que el modelo intenta aprovechar al máximo los recursos disponibles, activando múltiples opiniones y generando redistribuciones complejas. Aun así, no siempre se utiliza la totalidad del presupuesto. Por ejemplo, en la prueba 25 se usó apenas un 6.7\% del presupuesto disponible, logrando una mejora sustancial. Este comportamiento sugiere que el modelo es capaz de identificar cuándo el uso adicional de recursos no se traduce en beneficios relevantes, lo que lo hace particularmente útil en escenarios donde el gasto debe minimizarse.
+
+En cuanto al desempeño computacional, los tiempos de ejecución fueron consistentemente bajos, entre 0.08 y 0.17 segundos, incluso en instancias con 200 individuos y hasta 25 opiniones. Esto refleja una implementación eficiente, respaldada por el uso del solver COIN-BC, que aplica técnicas de ramificación y poda (Branch and Bound) a partir de una relajación lineal del problema. Tal comportamiento es indicativo de una buena escalabilidad para los tamaños de problema abordados y permite anticipar un rendimiento aceptable en instancias mayores con una adecuada parametrización.
+
+En resumen, el modelo logra reducciones importantes del extremismo total, escala correctamente con respecto al tamaño del problema, emplea los recursos presupuestales de forma razonada y mantiene una alta eficiencia en el tiempo de resolución. Estos resultados reflejan un buen balance entre calidad de solución y rendimiento, y permiten validar la implementación desarrollada como una herramienta sólida para experimentar con políticas de redistribución poblacional orientadas a mitigar el extremismo ideológico.
+
+
+
+\section{Instancias adicionales}
+
+Con el fin de evaluar la robustez y el comportamiento del modelo frente a diferentes condiciones, se diseñaron y ejecutaron cinco instancias adicionales, cada una orientada a explorar distintos escenarios críticos o extremos, así como una instancia más con entradas de gran tamaño para examinar la escalabilidad y estabilidad del modelo. Estas pruebas complementan la batería principal provista por el docente y permiten obtener una visión más profunda sobre las decisiones del modelo ante variaciones en la distribución de opiniones, los costos de movimiento y activación, y las restricciones presupuestarias.
+
+
+\begin{table}[h!]
+    \centering
+    \def\tablename{Tabla}
+    \resizebox{\textwidth}{!}{%
+    \begin{tabular}{|p{6cm}|p{8cm}|} % Adjust column widths as needed
+        \hline
+        Pruebas & Objetivo \\
+        \hline
+        Prueba 1: Ver cómo se comporta el modelo cuando muchas opiniones tienen extremismo alto & Opiniones dispersas con alto extremismo \\
+        \hline
+        % Add more rows here as needed
+        % Example of another row:
+        Prueba 2: Concentración de personas en una opinión extrema & Ver si el modelo redistribuye esa masa inicial para minimizar el extremismo \\
+        \hline
+        Prueba 3: Costos de movimiento muy bajos & Observar si el modelo opta por redistribuir agresivamente \\
+        \hline
+        Prueba 4: Costos de activación muy altos & Ver si el modelo evita movilizar opiniones \\
+        \hline
+        Prueba 5: Presupuesto muy limitado & Forzar al modelo a priorizar solo unos pocos movimientos \\
+        \hline
+        Prueba 6: Amplio numero de entradas & Revisar el comportamiento del modelo con varias entradas \\
+        \hline
+    \end{tabular}
+    }
+    \caption{Descripción de Pruebas y Objetivos}
+    \label{tab:pruebas_objetivos}
+\end{table}
+
+
+\begin{table}[h!]
+  \centering
+  \def\tablename{Tabla}
+  \resizebox{\textwidth}{!}{%
+  \begin{tabular}{|c|c|c|c|c|c|c|c|c|}
+    \hline
+    Prueba & n & m & Ext.Inicial & Ext.Final & Presupuesto & Costo Usado & Movimientos & Tiempo (s) \\
+    \hline
+    1 & 40 & 10 & 39.0830 & 37.6630 & 210.9 & 59.3563 & 16/16 & 0.0919 \\
+    2 & 10 & 5 & 10.0000 & 9.0000 & 24.14 & 13.0990 & 3/4 & 0.0891 \\
+    3 & 100 & 20 & 35.2010 & 19.1300 & 111.23 & 2.4380 & 40/40 & 0.1100 \\
+    4 & 100 & 20 & 44.6340 & 42.3960 & 309.98 & 309.0000 & 7/8 & 0.1140 \\
+    5 & 75 & 15 & 51.3750 & 48.9120 & 10.0 & 8.3596 & 5/5 & 0.1032 \\
+    6 & 500 & 40 & 227.9000 & 100.3000 & 500.0 & 499.4360 & 495/500 & 0.2217 \\ \hline
+  \end{tabular}
+   }
+  \caption{Resultados del pruebas especiales}
+  \label{tab:resultados_estudio_1}
+\end{table}
+\FloatBarrier
+
+En la Prueba 1, se configuró una situación con opiniones fuertemente extremas y dispersas, donde el modelo logró una ligera reducción del extremismo (de 39.08 a 37.66), realizando todos los movimientos permitidos dentro del presupuesto disponible. Esto demuestra que el modelo es capaz de mitigar parcialmente el extremismo cuando el punto de partida es muy negativo, aunque sus mejoras pueden verse limitadas por la configuración inicial. En la Prueba 2, con una concentración masiva en una sola opinión extrema, se observó un comportamiento correcto: el modelo redistribuyó parte de la población hacia posturas menos extremas, reduciendo el índice global de extremismo de 10.00 a 9.00 con una intervención controlada, lo que indica que prioriza la eficiencia cuando el presupuesto es moderado.
+
+Por otro lado, la Prueba 3 presenta un caso interesante: a pesar de contar con costos de movimiento artificialmente bajos, la redistribución no fue tan agresiva como se anticipaba. Aunque se ejecutaron todos los movimientos posibles, el extremismo se redujo de manera significativa (de 35.20 a 19.13), pero sin un comportamiento extremo de redistribución. Esto sugiere que el modelo mantiene cierta cautela y equilibrio incluso cuando el entorno económico favorece una intervención intensiva. 
+
+
+En la Prueba 4, los altos costos de activación llevaron a un comportamiento conservador: se realizaron pocos movimientos y la reducción de extremismo fue mínima (de 44.63 a 42.39), lo que confirma que el modelo evita movilizar opiniones o alterar la estructura existente cuando ello supone un gasto desproporcionado.
+
+La Prueba 5, con un presupuesto fuertemente limitado, forzó al modelo a priorizar solo aquellas acciones más eficaces en términos de costo-beneficio, logrando una reducción modesta del extremismo (de 51.37 a 48.91) con una mínima inversión. Finalmente, la Prueba 6 constituyó una evaluación de escalabilidad, utilizando un conjunto de entrada de 500 individuos distribuidos en 40 opiniones. El modelo respondió eficientemente, realizando casi todos los movimientos permitidos y logrando una reducción notable en el extremismo (de 227.90 a 100.30) en un tiempo computacional muy bajo (0.22 segundos). Esto evidencia que el modelo no solo es funcional para pequeñas instancias, sino también estable y eficaz frente a entradas de gran escala.
+
+En conjunto, los resultados muestran que el modelo responde coherentemente ante cambios estructurales y económicos en los datos de entrada, manteniendo una conducta racional, optimizando recursos y mostrando un buen balance entre intervención y contención. Los indicadores extraídos permiten concluir que el modelo es sensible al entorno, toma decisiones costo-efectivas y escala adecuadamente, lo que lo convierte en una herramienta robusta y adaptable para problemas relacionados con la mitigación del extremismo en estructuras poblacionales.
+
+\section{Conclusiones}
+
+A lo largo de este proyecto se logró diseñar e implementar un modelo computacional eficiente para abordar el problema de minimizar el extremismo en una población, formulado como un problema de optimización entero mixto y resuelto mediante Minizinc y el solver Coin-BC. La construcción del modelo permitió capturar de manera flexible los costos asociados al cambio de opiniones, la activación de nuevas posturas y la restricción presupuestaria, elementos clave para representar de forma realista la complejidad del fenómeno social tratado. En términos funcionales, el modelo demostró un comportamiento consistente y lógico frente a la mayoría de escenarios evaluados, mostrando especial capacidad para redistribuir eficazmente las opiniones cuando los costos lo permiten y adaptarse de forma contenida cuando las restricciones impiden una acción agresiva.
+
+Las pruebas realizadas, tanto las proporcionadas por la rúbrica como las diseñadas adicionalmente, evidencian que el modelo responde de manera razonable a diferentes configuraciones de entrada, y que existe una clara relación entre los parámetros de activación, presupuesto y distribución inicial, con el nivel de extremismo final obtenido. Pruebas como la número 3 y la número 6 demuestran que cuando los costos de movimiento son bajos o hay suficiente presupuesto, el modelo tiende a redistribuir fuertemente las opiniones hacia posiciones más moderadas. Por el contrario, en pruebas como la número 4, con altos costos de activación, o la número 5, con presupuesto muy limitado, se evidencia una marcada reticencia del modelo a aplicar cambios significativos, priorizando la estabilidad frente al costo. Este comportamiento muestra que el modelo internaliza adecuadamente el equilibrio entre costo y beneficio, y opera dentro de márgenes razonables de racionalidad algorítmica.
+
+Asimismo, se observó que el tiempo de ejecución se mantiene bajo incluso en instancias con cientos de individuos y opiniones, lo que indica una alta escalabilidad en la implementación, apoyada por la eficiencia del solver Coin-BC y la correcta estructuración del modelo. La incorporación de pruebas con mayor número de entradas permitió evaluar el límite operativo del modelo sin comprometer su rendimiento, lo cual sugiere su viabilidad para estudios simulados de mediana y gran escala. Además, la estructura del modelo facilita su extensión a variantes del problema que incluyan otros factores sociales o económicos, lo que refuerza su valor como herramienta general.
+
+En conclusión, se ha construido un modelo robusto, interpretable y adaptable que logra capturar el fenómeno de extremismo poblacional desde una perspectiva computacional, permitiendo explorar políticas de redistribución de opiniones de manera sistemática y cuantificable. El modelo no solo satisface las condiciones de la formulación propuesta, sino que además revela un potencial importante para futuras aplicaciones y mejoras. Este trabajo muestra cómo el análisis algorítmico y la modelación matemática pueden aportar valor al estudio de problemas sociales complejos, al ofrecer estructuras que permiten evaluar consecuencias, explorar escenarios y apoyar la toma de decisiones desde una base racional.
+
+
+\section*{Anexo: Video}
+
+A continuación se presenta un enlace al video de este informe, en ella podra conocer mas de cerca sobre los distintos apartados aquí hablados: \href{https://youtu.be/xfyZ0WjYXdA}{video}
+
+\end{document}

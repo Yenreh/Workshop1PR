@@ -1,0 +1,22 @@
+nCells = 6;
+maxLen = 3;
+
+nH = 2; nV = 3;
+
+% Horizontales (2 filas x 3 columnas)
+cellsH =
+[| 1, 2, 3
+ | 4, 5, 6 |];
+sumH = [12, 12];
+lenH = [3, 3];
+
+% Verticales (3 columnas x 2 filas; se rellena con 0)
+cellsV =
+[| 1, 4, 0
+ | 2, 5, 0
+ | 3, 6, 0 |];
+sumV = [7, 7, 10];
+lenV = [2, 2, 2];
+
+IMPLEMENTACION = 1;   % (no romper simetría)
+SEARCH = 1;

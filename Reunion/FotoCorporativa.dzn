@@ -1,0 +1,61 @@
+% Caso de Prueba Grande: Foto Corporativa Completa
+% Escenario: Empresa de tecnología con 24 empleados
+% Departamentos: Ejecutivos (3), Desarrollo (6), Diseño (4), QA (3), 
+%                Marketing (4), HR (2), Ventas (2)
+
+PERSONAS = {
+    ceo, cto, cfo,                                    
+    dev1, dev2, dev3, dev4, dev5, dev6,              
+    designer1, designer2, designer3, designer4,       
+    qa1, qa2, qa3,                                    
+    marketing1, marketing2, marketing3, marketing4,   
+    hr1, hr2,                                         
+    sales1, sales2                                    
+};
+
+% Restricciones next: equipos que deben estar juntos
+k = 10;
+next = [| ceo, cto
+        | dev1, dev2
+        | dev2, dev3
+        | dev4, dev5
+        | designer1, designer2
+        | designer3, designer4
+        | qa1, qa2
+        | marketing1, marketing2
+        | marketing3, marketing4
+        | sales1, sales2 |];
+
+% Restricciones separate: conflictos entre departamentos/personas
+s = 12;
+separate = [| cto, cfo
+            | dev6, qa1
+            | dev3, qa2
+            | designer1, marketing1
+            | sales1, dev1
+            | sales2, dev2
+            | hr1, ceo
+            | hr2, cfo
+            | qa3, dev1
+            | marketing2, designer2
+            | dev5, qa1
+            | cfo, hr1 |];
+
+% Restricciones distance: cercanía organizacional necesaria
+w = 15;
+distance_personas = [| ceo, cfo
+                      | ceo, cto
+                      | cto, dev1
+                      | dev1, dev4
+                      | dev6, qa1
+                      | designer1, dev1
+                      | designer3, marketing1
+                      | marketing1, sales1
+                      | sales1, ceo
+                      | hr1, ceo
+                      | qa1, dev2
+                      | qa3, dev6
+                      | marketing2, marketing3
+                      | dev3, dev4
+                      | designer2, designer3 |];
+distance_max = [3, 2, 4, 5, 6, 5, 4, 5, 6, 7, 5, 4, 3, 4, 3];

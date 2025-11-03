@@ -1,0 +1,125 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{amssymb}
+\usepackage{amsmath}
+\usepackage{array}
+\usepackage{adjustbox}
+\usepackage[spanish]{babel}
+\usepackage{placeins}
+\usepackage{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{bookmark}
+\graphicspath{{./images/}}
+
+% Configuracion para codigo
+\lstset{
+    basicstyle=\ttfamily\small,
+    breaklines=true,
+    frame=single,
+    numbers=left,
+    numberstyle=\tiny,
+    showstringspaces=false
+}
+
+\begin{document}
+\begin{titlepage}
+\centering
+{\includegraphics[width=0.2\textwidth]{logo}\par}
+\vspace{1cm}
+{\scshape\Large FACULTAD DE INGENIER\'IA DE SISTEMAS Y COMPUTACI\'ON\par}
+\vspace{3cm}
+{\scshape\Huge Informe Taller 1\par}
+\vspace{0.5cm}
+{\scshape\Large Modelamiento e Implementaci\'on de CSPs\par}
+\vspace{1.5cm}
+{\Large\itshape Programaci\'on por Restricciones\/\par}
+\vfill
+{\Large Autores: \par}
+{\Large [C\'odigo Estudiante 1]\par}
+{\Large [C\'odigo Estudiante 2]\par}
+{\Large [C\'odigo Estudiante 3]\par}
+{\Large [C\'odigo Estudiante 4]\par}
+\vfill
+{\Large Profesor: Robinson Duque\par}
+\vspace{0.5cm}
+{\Large Octubre 2025 \par}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+\section{Introducci\'on}
+
+Este informe presenta el desarrollo e implementaci\'on de varios problemas de satisfacci\'on de restricciones (CSP) utilizando MiniZinc. Se abordan diferentes tipos de problemas que requieren modelamiento formal, implementaci\'on eficiente y an\'alisis detallado de estrategias de b\'usqueda. Para cada problema se presentan las variables de decisi\'on, dominios, restricciones, detalles de implementaci\'on, estrategias de b\'usqueda, pruebas realizadas y conclusiones.
+
+Los problemas desarrollados incluyen acertijos l\'ogicos, problemas geom\'etricos de colocaci\'on, y otros desaf\'ios que requieren razonamiento sobre restricciones. El objetivo principal es demostrar la capacidad de modelar problemas reales como CSPs, implementarlos eficientemente en MiniZinc, y analizar el comportamiento de diferentes estrategias de b\'usqueda.
+
+\newpage
+\input{problems/sudoku}
+
+\newpage
+\input{problems/kakuro}
+
+\newpage
+\input{problems/secuencia}
+
+\newpage
+\input{problems/acertijo}
+
+\newpage
+\input{problems/reunion}
+
+\newpage
+\input{problems/rectangulo}
+
+\newpage
+
+\section{Conclusiones Generales}
+
+El desarrollo de este taller ha permitido aplicar t\'ecnicas de modelamiento de problemas de satisfacci\'on de restricciones (CSP) y su implementaci\'on en MiniZinc. Se han abordado problemas de diferentes naturalezas que requieren estrategias de modelamiento espec\'ificas.
+
+Los aspectos m\'as relevantes aprendidos incluyen:
+
+\begin{enumerate}
+    \item La importancia de elegir una representaci\'on apropiada de variables y restricciones
+    \item El uso efectivo de restricciones globales para mejorar eficiencia
+    \item La identificaci\'on y explotaci\'on de simetr\'ias en los problemas
+    \item El an\'alisis cr\'itico de estrategias de b\'usqueda y su impacto en el rendimiento
+    \item La verificaci\'on sistem\'atica de soluciones mediante pruebas exhaustivas
+\end{enumerate}
+
+\section{Referencias}
+
+\begin{itemize}
+    \item MiniZinc Documentation: \url{https://www.minizinc.org/doc-latest/en/}
+    \item Taller 1 -- Programaci\'on por Restricciones, Universidad del Valle
+\end{itemize}
+
+\newpage
+
+\section{Anexos: \'Arboles de B\'usqueda}
+
+\subsection{Anexo A: Problema 2.4 (Acertijo L\'ogico)}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{acertijo.jpg}
+\caption{\'Arbol de b\'usqueda - Problema 2.4}
+\label{fig:arbol_acertijo}
+\end{figure}
+
+\FloatBarrier
+
+\subsection{Anexo B: Problema 2.6 (Rect\'angulo)}
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{rectangulo_1.jpg}
+\caption{\'Arbol de b\'usqueda - Problema 2.6}
+\label{fig:arbol_rectangulo}
+\end{figure}
+
+\FloatBarrier
+
+\end{document}
